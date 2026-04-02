@@ -1,8 +1,16 @@
 import { startTransition, useCallback, useEffect, useState } from "react";
-import type { NativeAnnotation, Point } from "@agentation/core";
+import type { NativeAnnotation, NativeAnnotationTarget, Point } from "@agentation/core";
 import * as Clipboard from "expo-clipboard";
 import { useWindowDimensions, View } from "react-native";
 import { createNativeBridgeClient, type NativeBridgeConfig } from "../bridge/client";
+import { InstrumentationRegistryContext } from "../instrumentation/context";
+import {
+  findRegisteredTargetAtPoint,
+  removeRegisteredTarget,
+  upsertRegisteredTarget,
+  type RegisteredTarget,
+  type TargetRegistry,
+} from "../instrumentation/registry";
 import { AgentationOverlay, type PendingAnnotationState } from "../overlay/AgentationOverlay";
 import { formatNativeAnnotationsMarkdown } from "../output/markdown";
 import { loadNativeAnnotations, saveNativeAnnotations } from "../storage";
@@ -27,6 +35,8 @@ export function AgentationNativeProvider({
   const [annotations, setAnnotations] = useState<NativeAnnotation[]>([]);
   const [pending, setPending] = useState<PendingAnnotationState | null>(null);
   const [bridgeStatus, setBridgeStatus] = useState<"unknown" | "online" | "offline">("unknown");
+  const [verificationState, setVerificationState] = useState<Record<string, "idle" | "verified" | "changed">>({});
+  const [registry, setRegistry] = useState<TargetRegistry>(new Map());
 
   const namespace = storageNamespace ?? bridgeConfig.bundleId;
   const bridge = useState(() => createNativeBridgeClient(bridgeConfig))[0];
@@ -48,8 +58,18 @@ export function AgentationNativeProvider({
       .catch(() => setBridgeStatus("offline"));
   }, [bridge]);
 
+  const registerTarget = useCallback((target: RegisteredTarget) => {
+    setRegistry((current) => upsertRegisteredTarget(current, target));
+  }, []);
+
+  const unregisterTarget = useCallback((key: string) => {
+    setRegistry((current) => removeRegisteredTarget(current, key));
+  }, []);
+
   const preparePending = useCallback(
     async (point: Point) => {
+      const localTarget = findRegisteredTargetAtPoint(registry, point);
+
       try {
         await bridge.openSession();
         const resolved = await bridge.resolveTouch({
@@ -63,10 +83,19 @@ export function AgentationNativeProvider({
         setBridgeStatus("online");
 
         if (resolved.ok) {
+          const target =
+            localTarget !== null
+              ? {
+                  ...resolved.target,
+                  agentationId: localTarget.agentationId,
+                  confidence: "instrumented" as const,
+                }
+              : resolved.target;
+
           setPending({
             point,
             comment: "",
-            target: resolved.target,
+            target,
           });
           return;
         }
@@ -116,6 +145,7 @@ export function AgentationNativeProvider({
       bridgeConfig.bundleId,
       bridgeConfig.platform,
       bridgeConfig.sessionName,
+      registry,
       viewport.height,
       viewport.width,
     ],
@@ -144,32 +174,53 @@ export function AgentationNativeProvider({
     await Clipboard.setStringAsync(formatNativeAnnotationsMarkdown(annotations));
   }, [annotations]);
 
+  const verifyAnnotation = useCallback(
+    async (annotation: NativeAnnotation) => {
+      if (annotation.target.kind !== "native") return;
+
+      const result = await bridge.verifyTarget(annotation.target as NativeAnnotationTarget);
+      setVerificationState((current) => ({
+        ...current,
+        [annotation.id]: result.matched ? "verified" : "changed",
+      }));
+    },
+    [bridge],
+  );
+
   return (
-    <View style={{ flex: 1 }}>
-      {children}
+    <InstrumentationRegistryContext.Provider
+      value={{ register: registerTarget, unregister: unregisterTarget }}
+    >
+      <View style={{ flex: 1 }}>
+        {children}
         <AgentationOverlay
           annotationMode={annotationMode}
           annotations={annotations}
           bridgeStatus={bridgeStatus}
           pending={pending}
           reviewVisible={reviewVisible}
+          verificationState={verificationState}
           onToggleAnnotationMode={() => setAnnotationMode((current) => !current)}
-        onOpenReview={() => setReviewVisible(true)}
-        onCloseReview={() => setReviewVisible(false)}
+          onOpenReview={() => setReviewVisible(true)}
+          onCloseReview={() => setReviewVisible(false)}
           onCapture={(point) => {
             if (!annotationMode) return;
             void preparePending(point);
           }}
-        onPendingCommentChange={(value) =>
-          setPending((current) => (current ? { ...current, comment: value } : current))
-        }
+          onPendingCommentChange={(value) =>
+            setPending((current) => (current ? { ...current, comment: value } : current))
+          }
           onSavePending={savePending}
           onDiscardPending={() => setPending(null)}
           onCopyAnnotations={() => {
             void copyAnnotations();
           }}
+          onVerifyAnnotation={(annotation) => {
+            void verifyAnnotation(annotation);
+          }}
         />
       </View>
+    </InstrumentationRegistryContext.Provider>
   );
 }
 

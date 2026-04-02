@@ -10,7 +10,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { AgentationNativeProvider } from "agentation-native";
+import { AgentationNativeProvider, AgentationTarget } from "agentation-native";
 import { exampleAgentationConfig } from "./src/config";
 
 function ScreenSwitch({
@@ -51,50 +51,58 @@ function AuthScreen() {
 
       <View style={styles.formCard}>
         <Text style={styles.cardTitle}>Welcome back</Text>
-        <View>
-          <Text style={styles.fieldLabel}>Email</Text>
-          <TextInput
-            testID="auth.email"
-            nativeID="auth.email"
-            accessibilityLabel="Email"
-            autoCapitalize="none"
-            keyboardType="email-address"
-            placeholder="name@example.com"
-            style={styles.input}
-          />
-        </View>
+        <AgentationTarget agentationId="auth.email-field" label="Email field">
+          <View>
+            <Text style={styles.fieldLabel}>Email</Text>
+            <TextInput
+              testID="auth.email"
+              nativeID="auth.email"
+              accessibilityLabel="Email"
+              autoCapitalize="none"
+              keyboardType="email-address"
+              placeholder="name@example.com"
+              style={styles.input}
+            />
+          </View>
+        </AgentationTarget>
 
-        <View>
-          <Text style={styles.fieldLabel}>Password</Text>
-          <TextInput
-            testID="auth.password"
-            nativeID="auth.password"
-            accessibilityLabel="Password"
-            secureTextEntry
-            placeholder="••••••••"
-            style={styles.input}
-          />
-        </View>
+        <AgentationTarget agentationId="auth.password-field" label="Password field">
+          <View>
+            <Text style={styles.fieldLabel}>Password</Text>
+            <TextInput
+              testID="auth.password"
+              nativeID="auth.password"
+              accessibilityLabel="Password"
+              secureTextEntry
+              placeholder="••••••••"
+              style={styles.input}
+            />
+          </View>
+        </AgentationTarget>
 
-        <Pressable
-          testID="auth.sign-in"
-          nativeID="auth.sign-in"
-          accessibilityLabel="Sign In"
-          accessibilityRole="button"
-          style={styles.primaryCta}
-        >
-          <Text style={styles.primaryCtaText}>Sign In</Text>
-        </Pressable>
+        <AgentationTarget agentationId="auth.sign-in" label="Sign In button">
+          <Pressable
+            testID="auth.sign-in"
+            nativeID="auth.sign-in"
+            accessibilityLabel="Sign In"
+            accessibilityRole="button"
+            style={styles.primaryCta}
+          >
+            <Text style={styles.primaryCtaText}>Sign In</Text>
+          </Pressable>
+        </AgentationTarget>
 
-        <Pressable
-          testID="auth.forgot-password"
-          nativeID="auth.forgot-password"
-          accessibilityLabel="Forgot Password"
-          accessibilityRole="button"
-          style={styles.secondaryCta}
-        >
-          <Text style={styles.secondaryCtaText}>Forgot Password</Text>
-        </Pressable>
+        <AgentationTarget agentationId="auth.forgot-password" label="Forgot Password button">
+          <Pressable
+            testID="auth.forgot-password"
+            nativeID="auth.forgot-password"
+            accessibilityLabel="Forgot Password"
+            accessibilityRole="button"
+            style={styles.secondaryCta}
+          >
+            <Text style={styles.secondaryCtaText}>Forgot Password</Text>
+          </Pressable>
+        </AgentationTarget>
       </View>
     </View>
   );
@@ -129,27 +137,35 @@ function SettingsScreen() {
       </View>
 
       <View style={styles.formCard}>
-        <SettingsRow title="Notifications" description="Surface release alerts and review requests." value />
-        <SettingsRow
-          title="Analytics"
-          description="Share usage patterns to improve annotations."
-          value={false}
-        />
+        <AgentationTarget agentationId="settings.notifications.toggle" label="Notifications toggle">
+          <SettingsRow title="Notifications" description="Surface release alerts and review requests." value />
+        </AgentationTarget>
+        <AgentationTarget agentationId="settings.analytics.toggle" label="Analytics toggle">
+          <SettingsRow
+            title="Analytics"
+            description="Share usage patterns to improve annotations."
+            value={false}
+          />
+        </AgentationTarget>
       </View>
 
       <View style={styles.formCard}>
-        <Text style={styles.cardTitle}>Repeated labels example</Text>
+        <Text style={styles.cardTitle}>Duplicate label example</Text>
         <Text style={styles.subtitle}>
-          Both buttons say “Save” so later milestones can prove that stable IDs matter.
+          Both buttons say “Save”, but they register different `agentationId` values through the SDK.
         </Text>
 
-        <Pressable accessibilityLabel="Save" accessibilityRole="button" style={styles.secondaryCta}>
-          <Text style={styles.secondaryCtaText}>Save</Text>
-        </Pressable>
+        <AgentationTarget agentationId="settings.profile.save" label="Profile save button">
+          <Pressable accessibilityLabel="Save" accessibilityRole="button" style={styles.secondaryCta}>
+            <Text style={styles.secondaryCtaText}>Save</Text>
+          </Pressable>
+        </AgentationTarget>
 
-        <Pressable accessibilityLabel="Save" accessibilityRole="button" style={styles.primaryCta}>
-          <Text style={styles.primaryCtaText}>Save</Text>
-        </Pressable>
+        <AgentationTarget agentationId="settings.preferences.save" label="Preferences save button">
+          <Pressable accessibilityLabel="Save" accessibilityRole="button" style={styles.primaryCta}>
+            <Text style={styles.primaryCtaText}>Save</Text>
+          </Pressable>
+        </AgentationTarget>
       </View>
     </View>
   );

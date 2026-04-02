@@ -102,4 +102,51 @@ describe("createBridgeServer", () => {
       confidence: "exact-contained",
     });
   });
+
+  it("verifies a stored native target by identifier", async () => {
+    const started = await startBridgeServer(0, "127.0.0.1", { bridge: createMockBridge() });
+    const address = started.server.address();
+    if (!address || typeof address === "string") {
+      throw new Error("Expected an address.");
+    }
+    servers.push({
+      close: () =>
+        new Promise<void>((resolve, reject) => {
+          started.server.close((error) => {
+            if (error) reject(error);
+            else resolve();
+          });
+        }),
+    });
+
+    const verifyResponse = await fetch(`http://127.0.0.1:${address.port}/verify-target`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        sessionName: "example",
+        platform: "ios",
+        app: "Settings",
+        bundleId: "com.example.settings",
+        target: {
+          kind: "native",
+          platform: "ios",
+          bundleId: "com.example.settings",
+          sessionName: "example",
+          surface: "app",
+          ref: "e2",
+          type: "Button",
+          label: "Sign In",
+          identifier: "auth.sign-in",
+          rect: { x: 32, y: 586, width: 329, height: 50 },
+          hittable: true,
+          confidence: "exact-contained",
+        },
+      }),
+    });
+
+    expect(await verifyResponse.json()).toEqual({
+      ok: true,
+      matched: true,
+    });
+  });
 });

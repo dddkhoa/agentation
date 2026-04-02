@@ -1,4 +1,4 @@
-import type { NativeAnnotation, Point } from "@agentation/core";
+import type { NativeAnnotation, NativeAnnotationTarget, Point } from "@agentation/core";
 import {
   Modal,
   Pressable,
@@ -17,12 +17,17 @@ export interface PendingAnnotationState {
   target: NativeAnnotation["target"];
 }
 
+export interface VerificationState {
+  [annotationId: string]: "idle" | "verified" | "changed";
+}
+
 export interface AgentationOverlayProps {
   annotationMode: boolean;
   annotations: NativeAnnotation[];
   bridgeStatus: "unknown" | "online" | "offline";
   pending: PendingAnnotationState | null;
   reviewVisible: boolean;
+  verificationState: VerificationState;
   onToggleAnnotationMode(): void;
   onOpenReview(): void;
   onCloseReview(): void;
@@ -31,6 +36,7 @@ export interface AgentationOverlayProps {
   onSavePending(): void;
   onDiscardPending(): void;
   onCopyAnnotations(): void;
+  onVerifyAnnotation(annotation: NativeAnnotation): void;
 }
 
 function targetLabel(target: NativeAnnotation["target"]): string {
@@ -52,12 +58,19 @@ function bridgeTone(bridgeStatus: AgentationOverlayProps["bridgeStatus"]): strin
   }
 }
 
+function canVerify(
+  annotation: NativeAnnotation,
+): annotation is NativeAnnotation & { target: NativeAnnotationTarget } {
+  return annotation.target.kind === "native";
+}
+
 export function AgentationOverlay({
   annotationMode,
   annotations,
   bridgeStatus,
   pending,
   reviewVisible,
+  verificationState,
   onToggleAnnotationMode,
   onOpenReview,
   onCloseReview,
@@ -66,6 +79,7 @@ export function AgentationOverlay({
   onSavePending,
   onDiscardPending,
   onCopyAnnotations,
+  onVerifyAnnotation,
 }: AgentationOverlayProps) {
   return (
     <>
@@ -172,6 +186,18 @@ export function AgentationOverlay({
                 <View key={annotation.id} style={styles.reviewCard}>
                   <Text style={styles.reviewTitle}>{targetLabel(annotation.target)}</Text>
                   <Text style={styles.reviewComment}>{annotation.comment}</Text>
+                  {canVerify(annotation) ? (
+                    <Pressable
+                      accessibilityLabel={`Verify annotation ${annotation.id}`}
+                      accessibilityRole="button"
+                      style={styles.secondaryButton}
+                      onPress={() => onVerifyAnnotation(annotation)}
+                    >
+                      <Text style={styles.secondaryButtonText}>
+                        Verify ({verificationState[annotation.id] ?? "idle"})
+                      </Text>
+                    </Pressable>
+                  ) : null}
                 </View>
               ))}
             </ScrollView>

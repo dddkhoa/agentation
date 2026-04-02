@@ -23,9 +23,10 @@ The first demonstrable outcome is an Expo example app in this repository. When t
 - [x] (2026-04-02 09:21Z) Built the local macOS bridge service on top of the `agent-device` typed client, including `/health`, `/session/open`, `/snapshot`, `/screenshot`, `/resolve-touch`, and `/verify-target`.
 - [x] (2026-04-02 09:21Z) Added unit and HTTP tests for the bridge resolver and server, and revalidated the existing web package build and tests after the shared-type extraction.
 - [x] (2026-04-02 09:45Z) Completed live Milestone 1 validation on iOS Simulator by booting `iPhone 17`, opening Settings through the bridge, capturing a real snapshot, and resolving a real touch point to the Apple Account button target.
-- [ ] Build the embedded React Native toolbar, capture layer, comment entry flow, and local storage/sync hooks.
-- [ ] Connect the toolbar to the bridge, implement target resolution, and add the area-based fallback path.
-- [ ] Add optional in-app instrumentation so stable `agentationId` values can override bridge-only matching when apps opt in.
+- [x] (2026-04-02 10:30Z) Added the `native/` workspace with `AgentationNativeProvider`, overlay UI, AsyncStorage persistence, clipboard output, bridge client wiring, and output formatting tests.
+- [x] (2026-04-02 10:30Z) Added the Expo example app under `native/example/` with deterministic auth and settings screens, stable accessibility ids, and optional `AgentationTarget` instrumentation.
+- [x] (2026-04-02 10:55Z) Connected the embedded toolbar to the bridge, shipped the area fallback path, and live-validated that bridge-unavailable taps still open the pending sheet with a fallback reason.
+- [x] (2026-04-02 11:10Z) Added optional in-app instrumentation, bridge target verification tests, a native README, and completed live validation on `iPhone 17` for bridge-backed touch resolution and verification against the example app’s `Sign In` button.
 
 ## Surprises & Discoveries
 
@@ -46,6 +47,15 @@ The first demonstrable outcome is an Expo example app in this repository. When t
 
 - Observation: real iOS accessibility snapshots include shell nodes that look targetable but should be skipped for annotation matching, including viewport-sized `Application` and `Other` nodes and oversized off-screen collection content nodes.
   Evidence: live bridge validation on the Settings app initially resolved the touch to `e9` and then `e1` before the resolver started preferring viewport-sized roots for normalization and excluding frame-like shell nodes from candidate selection.
+
+- Observation: Expo development builds can reopen onto the Expo dev-client shell instead of the actual React Native screen after a reinstall or relaunch, and in that state `metroHost` alone is not always enough to recover the app surface.
+  Evidence: after rerunning `expo run:ios`, raw snapshots returned `AgentDeviceRunner` until the bridge session was reopened with the explicit Expo launch URL from the CLI output.
+
+- Observation: `agent-device` interacts much more reliably with the native overlay when the React Native controls expose explicit accessibility roles.
+  Evidence: after the overlay and example app buttons/switches were updated to expose `button` and `switch` roles, snapshots stopped surfacing key actions as generic `Other` nodes and the annotation-mode toggle became automatable via `@e30 [switch] "Toggle annotation mode"`.
+
+- Observation: iOS keyboard focus still interferes with automated taps on the modal save button even though the control is reachable and tappable.
+  Evidence: live `agent-device` runs could fill the comment field and tap `Save annotation`, but the pending-sheet modal remained focused on the text view until the app was reset at the simulator level.
 
 ## Decision Log
 
@@ -77,11 +87,23 @@ The first demonstrable outcome is an Expo example app in this repository. When t
   Rationale: real iOS Simulator validation is easier against system apps such as Settings, which are often opened by discovered app name first even when the snapshot later returns a bundle id for filtering.
   Date/Author: 2026-04-02 / Codex
 
+- Decision: keep support for generic runtime hints in the bridge API, but treat explicit Expo `launchUrl` values as the most reliable recovery path when the dev client reopens onto its shell.
+  Rationale: `metroHost` is sufficient in some sessions, but a full dev-client launch URL was the most deterministic way to force the example app back onto the real React Native screen during live validation.
+  Date/Author: 2026-04-02 / Codex
+
+- Decision: make the overlay controls explicitly accessible with `button` and `switch` roles, even though the primary user path is visual and touch-driven.
+  Rationale: this improves automation reliability for `agent-device`, sharpens the accessibility tree, and does not add meaningful product complexity.
+  Date/Author: 2026-04-02 / Codex
+
 ## Outcomes & Retrospective
 
 This plan captures a viable path for a fork rather than a minimal patch. The main outcome of the design phase is that `agent-device` removes the biggest blocker for native Agentation: native target discovery on Simulator. The remaining work is still substantial because the repository needs a native package, a bridge, and a shared schema, but the plan now has a concrete observable path instead of an abstract “support React Native” objective.
 
-At the time of this revision, Milestone 1 is complete. The repository now contains a new `core/` workspace with shared annotation types and a new `bridge/` workspace with a runnable localhost server built on `agent-device`. Live validation on the `iPhone 17` simulator succeeded against the iOS Settings app: the bridge opened a named session, captured a real snapshot, and resolved a touch at `x=340 y=220` to the Apple Account row button with identifier `com.apple.settings.primaryAppleAccount`. The next major milestone is the Expo example app and embedded toolbar.
+At the time of this revision, all planned implementation milestones are complete for the targeted scope of this fork: Expo-managed development builds on iOS Simulator. The repository now contains a new `native/` SDK workspace with an embedded toolbar, local persistence, Markdown output, optional instrumentation, and a bridge-backed capture flow; a new `native/example/` Expo app with deterministic auth and settings screens; and a new `native/README.md` documenting the workflow. The bridge test suite now covers both touch resolution and target verification.
+
+Live validation on `iPhone 17` succeeded in three important ways. First, the bridge opened the example app session with an Expo launch URL, captured a real native accessibility snapshot, and resolved a touch at `x=201 y=631` to the `Sign In` button with identifier `auth.sign-in`. Second, the embedded toolbar entered annotation mode and a real simulator tap opened the pending annotation sheet inside the app. Third, `POST /verify-target` returned `{"ok":true,"matched":true}` for the stored `Sign In` target once the simulator app had been reset to a clean auth-screen state.
+
+The main residual issue is narrow and explicit: `agent-device` can fill the pending annotation text area and can tap the modal `Save annotation` button, but while the iOS keyboard is focused that tap does not consistently close the sheet during automation. This did not block the bridge, fallback, or verification paths, but it remains an automation quirk worth fixing in a later pass if we want a fully unattended end-to-end save test on iOS Simulator.
 
 ## Context and Orientation
 
