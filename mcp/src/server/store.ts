@@ -133,13 +133,14 @@ function createMemoryStore(): AFSStore {
       const session = sessions.get(sessionId);
       if (!session) return undefined;
 
-      const annotation: Annotation = {
+      const annotation = {
         ...data,
         id: generateId(),
         sessionId,
+        timestamp: data.timestamp ?? Date.now(),
         status: "pending",
         createdAt: new Date().toISOString(),
-      };
+      } as Annotation;
 
       annotations.set(annotation.id, annotation);
 

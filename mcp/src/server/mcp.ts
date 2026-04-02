@@ -13,7 +13,12 @@ import {
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
-import type { ActionRequest } from "../types.js";
+import type {
+  ActionRequest,
+  Annotation,
+  Session,
+  SessionWithAnnotations,
+} from "../types.js";
 
 // -----------------------------------------------------------------------------
 // Configuration
@@ -281,51 +286,6 @@ export const TOOLS = [
   },
 ];
 
-// -----------------------------------------------------------------------------
-// Types
-// -----------------------------------------------------------------------------
-
-type Session = {
-  id: string;
-  url: string;
-  status: string;
-  createdAt: string;
-};
-
-type Annotation = {
-  id: string;
-  sessionId: string;
-  comment: string;
-  element: string;
-  elementPath: string;
-  url?: string;
-  intent?: string;
-  severity?: string;
-  timestamp?: number;
-  nearbyText?: string;
-  reactComponents?: string;
-  status: string;
-  kind?: "feedback" | "placement" | "rearrange";
-  placement?: {
-    componentType: string;
-    width: number;
-    height: number;
-    scrollY: number;
-    text?: string;
-  };
-  rearrange?: {
-    selector: string;
-    label: string;
-    tagName: string;
-    originalRect: { x: number; y: number; width: number; height: number };
-    currentRect: { x: number; y: number; width: number; height: number };
-  };
-};
-
-type SessionWithAnnotations = Session & {
-  annotations: Annotation[];
-};
-
 type PendingResponse = {
   count: number;
   annotations: Annotation[];
@@ -339,14 +299,24 @@ function mapAnnotationForMcp(a: Annotation) {
     comment: a.comment,
     element: a.element,
     elementPath: a.elementPath,
+    x: a.x,
+    y: a.y,
+    ...(a.boundingBox ? { boundingBox: a.boundingBox } : {}),
     url: a.url,
     intent: a.intent,
     severity: a.severity,
     timestamp: a.timestamp,
-    nearbyText: a.nearbyText,
-    reactComponents: a.reactComponents,
-    ...(a.kind === "placement" && a.placement ? { placement: a.placement } : {}),
-    ...(a.kind === "rearrange" && a.rearrange ? { rearrange: a.rearrange } : {}),
+    ...("nearbyText" in a && a.nearbyText ? { nearbyText: a.nearbyText } : {}),
+    ...("reactComponents" in a && a.reactComponents
+      ? { reactComponents: a.reactComponents }
+      : {}),
+    ...("target" in a && a.target ? { target: a.target } : {}),
+    ...("placement" in a && a.kind === "placement" && a.placement
+      ? { placement: a.placement }
+      : {}),
+    ...("rearrange" in a && a.kind === "rearrange" && a.rearrange
+      ? { rearrange: a.rearrange }
+      : {}),
   };
 }
 

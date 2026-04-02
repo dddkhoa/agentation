@@ -6,8 +6,13 @@ describe("formatNativeAnnotationsMarkdown", () => {
     const output = formatNativeAnnotationsMarkdown([
       {
         id: "a1",
+        x: 196.5,
+        y: 611,
         comment: "Increase spacing",
+        element: 'Button "Sign In"',
+        elementPath: "native://ios/com.agentation.nativeexample/auth.sign-in",
         timestamp: 1,
+        boundingBox: { x: 32, y: 586, width: 329, height: 50 },
         target: {
           kind: "native",
           platform: "ios",
@@ -35,7 +40,11 @@ describe("formatNativeAnnotationsMarkdown", () => {
     const output = formatNativeAnnotationsMarkdown([
       {
         id: "a2",
+        x: 10,
+        y: 20,
         comment: "This panel feels cramped",
+        element: "Area (10, 20)",
+        elementPath: "native://ios/com.agentation.nativeexample/area?x=10&y=20",
         timestamp: 2,
         target: {
           kind: "native-area",
