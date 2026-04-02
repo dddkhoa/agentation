@@ -26,7 +26,8 @@
   },
   "dependencies": {
     "@agentation/core": "workspace:*",
-    "@react-native-async-storage/async-storage": "^2.2.0"
+    "@react-native-async-storage/async-storage": "^2.2.0",
+    "expo-clipboard": "~8.0.7"
   },
   "peerDependencies": {
     "react": ">=19.0.0",

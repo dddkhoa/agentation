@@ -62,6 +62,9 @@ function distanceToRect(rect: Rect, point: Point): number {
 }
 
 function compareCandidates(left: CandidateNode, right: CandidateNode): number {
+  const identifierDelta = Number(Boolean(right.identifier)) - Number(Boolean(left.identifier));
+  if (identifierDelta !== 0) return identifierDelta;
+
   const hittableDelta = Number(right.hittable !== false) - Number(left.hittable !== false);
   if (hittableDelta !== 0) return hittableDelta;
 
@@ -70,9 +73,6 @@ function compareCandidates(left: CandidateNode, right: CandidateNode): number {
 
   const areaDelta = rectArea(left.rect) - rectArea(right.rect);
   if (areaDelta !== 0) return areaDelta;
-
-  const identifierDelta = Number(Boolean(right.identifier)) - Number(Boolean(left.identifier));
-  if (identifierDelta !== 0) return identifierDelta;
 
   return left.ref.localeCompare(right.ref);
 }
@@ -86,6 +86,10 @@ function isFrameLikeNode(node: CandidateNode, frame: Rect): boolean {
 
   if (!sameFrame) return false;
   if (node.type === "Application" || node.type === "Window") {
+    return true;
+  }
+
+  if (sameFrame && node.label === "Agentation") {
     return true;
   }
 
@@ -108,6 +112,16 @@ function isViewportLikeNode(node: CandidateNode, viewport: Viewport): boolean {
     heightRatio >= 0.9 &&
     heightRatio <= 1.1
   );
+}
+
+function isAuxiliaryNode(node: CandidateNode): boolean {
+  const label = node.label?.toLowerCase() ?? "";
+
+  if (label.includes("scroll bar")) {
+    return true;
+  }
+
+  return label === "agentation capture overlay";
 }
 
 function pickSnapshotFrame(nodes: CandidateNode[], bundleId: string, viewport: Viewport): Rect {
@@ -194,7 +208,9 @@ export function resolveTouchTarget(
   );
   const appNodes = candidateNodes.filter((node) => !node.bundleId || node.bundleId === request.bundleId);
   const scopedNodes = appNodes.length > 0 ? appNodes : candidateNodes;
-  const meaningfulNodes = scopedNodes.filter((node) => !isFrameLikeNode(node, frame));
+  const meaningfulNodes = scopedNodes.filter(
+    (node) => !isFrameLikeNode(node, frame) && !isAuxiliaryNode(node),
+  );
   const pool = meaningfulNodes.length > 0 ? meaningfulNodes : scopedNodes;
 
   const containing = pool.filter((node) => rectContains(node.rect, normalizedPoint)).sort(compareCandidates);

@@ -1,2 +1,9 @@
 export { AgentationNative, AgentationNativeProvider } from "./provider/AgentationNativeProvider";
-export type { AnnotationTarget, AnyAnnotation, NativeAnnotation } from "@agentation/core";
+export { createNativeBridgeClient } from "./bridge/client";
+export { formatNativeAnnotationsMarkdown } from "./output/markdown";
+export type {
+  AnnotationTarget,
+  AnyAnnotation,
+  NativeAnnotation,
+  NativeAnnotationTarget,
+} from "@agentation/core";

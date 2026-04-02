@@ -155,4 +155,57 @@ describe("resolveTouchTarget", () => {
     expect(result.normalizedPoint.y).toBeCloseTo(220, 6);
     expect(result.target.ref).toBe("e3");
   });
+
+  it("ignores auxiliary nodes and prefers identifier-backed contained targets", () => {
+    const result = resolveTouchTarget(
+      [
+        node({ ref: "e1", rect: { x: 0, y: 0, width: 402, height: 874 } }),
+        node({
+          ref: "e5",
+          depth: 4,
+          label: "Vertical scroll bar, 2 pages",
+          rect: { x: 0, y: 0, width: 402, height: 874 },
+          hittable: true,
+        }),
+        node({
+          ref: "e33",
+          depth: 5,
+          label: "Agentation",
+          rect: { x: 0, y: 0, width: 402, height: 874 },
+          hittable: true,
+        }),
+        node({
+          ref: "e25",
+          depth: 7,
+          label: "Sign In",
+          type: "Other",
+          rect: { x: 38, y: 606.3333282470703, width: 326, height: 50 },
+          hittable: false,
+        }),
+        node({
+          ref: "e26",
+          depth: 8,
+          label: "Sign In",
+          type: "Other",
+          identifier: "auth.sign-in",
+          rect: { x: 38, y: 606.3333282470703, width: 326, height: 50 },
+          hittable: false,
+        }),
+      ],
+      {
+        sessionName: "example",
+        platform: "ios",
+        bundleId: "com.example.settings",
+        x: 201,
+        y: 631,
+        viewport: { width: 402, height: 874 },
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(result.target.ref).toBe("e26");
+    expect(result.target.identifier).toBe("auth.sign-in");
+  });
 });

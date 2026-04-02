@@ -20,6 +20,7 @@ export interface PendingAnnotationState {
 export interface AgentationOverlayProps {
   annotationMode: boolean;
   annotations: NativeAnnotation[];
+  bridgeStatus: "unknown" | "online" | "offline";
   pending: PendingAnnotationState | null;
   reviewVisible: boolean;
   onToggleAnnotationMode(): void;
@@ -29,6 +30,7 @@ export interface AgentationOverlayProps {
   onPendingCommentChange(value: string): void;
   onSavePending(): void;
   onDiscardPending(): void;
+  onCopyAnnotations(): void;
 }
 
 function targetLabel(target: NativeAnnotation["target"]): string {
@@ -39,9 +41,21 @@ function targetLabel(target: NativeAnnotation["target"]): string {
   return `Area (${Math.round(target.point.x)}, ${Math.round(target.point.y)})`;
 }
 
+function bridgeTone(bridgeStatus: AgentationOverlayProps["bridgeStatus"]): string {
+  switch (bridgeStatus) {
+    case "online":
+      return "Bridge online";
+    case "offline":
+      return "Bridge offline";
+    default:
+      return "Bridge pending";
+  }
+}
+
 export function AgentationOverlay({
   annotationMode,
   annotations,
+  bridgeStatus,
   pending,
   reviewVisible,
   onToggleAnnotationMode,
@@ -51,6 +65,7 @@ export function AgentationOverlay({
   onPendingCommentChange,
   onSavePending,
   onDiscardPending,
+  onCopyAnnotations,
 }: AgentationOverlayProps) {
   return (
     <>
@@ -76,7 +91,7 @@ export function AgentationOverlay({
       <View pointerEvents="box-none" style={styles.toolbarRoot}>
         <View style={styles.toolbarCard}>
           <Text style={styles.toolbarTitle}>Agentation</Text>
-          <Text style={styles.toolbarStatus}>Native preview</Text>
+          <Text style={styles.toolbarStatus}>{bridgeTone(bridgeStatus)}</Text>
 
           <Pressable
             accessibilityLabel="Toggle annotation mode"
@@ -98,6 +113,15 @@ export function AgentationOverlay({
             onPress={onOpenReview}
           >
             <Text style={styles.toolbarButtonText}>Annotations ({annotations.length})</Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityLabel="Copy annotations output"
+            accessibilityRole="button"
+            style={styles.toolbarButton}
+            onPress={onCopyAnnotations}
+          >
+            <Text style={styles.toolbarButtonText}>Copy Output</Text>
           </Pressable>
         </View>
       </View>
@@ -159,6 +183,14 @@ export function AgentationOverlay({
                 onPress={onCloseReview}
               >
                 <Text style={styles.secondaryButtonText}>Close</Text>
+              </Pressable>
+              <Pressable
+                accessibilityLabel="Copy annotations markdown"
+                accessibilityRole="button"
+                style={styles.primaryButton}
+                onPress={onCopyAnnotations}
+              >
+                <Text style={styles.primaryButtonText}>Copy Markdown</Text>
               </Pressable>
             </View>
           </View>

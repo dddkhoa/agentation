@@ -12,5 +12,6 @@ export default defineConfig({
     "react-native",
     "@agentation/core",
     "@react-native-async-storage/async-storage",
+    "expo-clipboard",
   ],
 });
