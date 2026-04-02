@@ -7,6 +7,8 @@ React Native and Expo support for this fork of Agentation.
 - Embedded in-app toolbar for iOS Simulator development builds
 - Localhost bridge that resolves touches through `agent-device`
 - Area fallback annotations when the bridge is unavailable
+- Agentation session create/join, server sync, and action requests
+- Edit, delete, clear, copy, and send flows inside the native review UI
 - Optional instrumentation via `AgentationTarget` / `useAgentationTarget`
 - Markdown output tailored for AI coding workflows
 
@@ -33,13 +35,19 @@ This is not Expo Go support. The native path depends on a development build.
    pnpm bridge
    ```
 
-2. Run the example app on `iPhone 17`:
+2. Start the Agentation server:
+
+   ```bash
+   pnpm mcp
+   ```
+
+3. Run the example app on `iPhone 17`:
 
    ```bash
    pnpm native:ios
    ```
 
-3. If Expo opens the dev client shell instead of the app screen, reopen with the launch URL printed by `expo run:ios`.
+4. If Expo opens the dev client shell instead of the app screen, reopen with the launch URL printed by `expo run:ios`.
 
 ## Example Usage
 
@@ -50,6 +58,7 @@ export function App() {
   return (
     <AgentationNativeProvider
       baseUrl="http://127.0.0.1:4737"
+      endpoint="http://127.0.0.1:4747"
       sessionName="my-app-ios"
       platform="ios"
       app="My App"
@@ -63,8 +72,20 @@ export function App() {
 }
 ```
 
+## Sync Props
+
+- `endpoint`: Agentation HTTP server URL used for session create/join, annotation sync, and send actions.
+- `sessionId`: optional existing Agentation session id to join instead of creating a new one.
+- `onSessionCreated(sessionId)`: fires when the native client creates a new Agentation session.
+- `onAnnotationAdd`, `onAnnotationUpdate`, `onAnnotationDelete`, `onAnnotationsClear`: lifecycle callbacks for local-first annotation changes.
+- `onCopy(markdown)`: fires whenever the native toolbar formats Markdown output.
+- `onSubmit(output, annotations)`: fires when the send action is triggered.
+- `webhookUrl`: optional webhook target for annotation lifecycle events and send requests.
+- `copyToClipboard`: defaults to `true`; set to `false` if you want copy formatting without mutating the clipboard.
+
 ## Notes
 
 - Stable `testID`, `nativeID`, and accessibility labels improve bridge matching.
 - Optional `agentationId` instrumentation gives more durable output than accessibility labels alone.
+- When `endpoint` is configured, the SDK stores the active session id and sync markers in AsyncStorage so relaunching the app rejoins the same session when possible.
 - `agent-device` can automate the full flow on Simulator, but iOS keyboard focus can still interfere with button taps inside modal sheets during automation.

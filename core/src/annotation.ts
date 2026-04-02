@@ -149,13 +149,27 @@ export type LegacyWebAnnotation = {
   _syncedTo?: string;
 };
 
+export type NativeAnnotationSummary = {
+  x: number;
+  y: number;
+  element: string;
+  elementPath: string;
+  boundingBox?: Rect;
+};
+
 export type NativeAnnotation = {
   id: string;
+  x: number;
+  y: number;
   comment: string;
+  element: string;
+  elementPath: string;
   timestamp: number;
+  boundingBox?: Rect;
   target: NativeAnnotationTarget | NativeAreaAnnotationTarget;
   kind?: AnnotationKind;
   sessionId?: string;
+  url?: string;
   intent?: AnnotationIntent;
   severity?: AnnotationSeverity;
   status?: AnnotationStatus;
@@ -176,4 +190,15 @@ export type Annotation = LegacyWebAnnotation;
 
 export type SessionWithAnnotations = Session & {
   annotations: Annotation[];
+};
+
+export type AnySessionWithAnnotations = Session & {
+  annotations: AnyAnnotation[];
+};
+
+export type ActionRequest = {
+  sessionId: string;
+  annotations: AnyAnnotation[];
+  output: string;
+  timestamp: string;
 };

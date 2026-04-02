@@ -26,6 +26,28 @@ import type {
 } from "../types.js";
 import { eventBus } from "./events.js";
 
+type AnnotationExtra = {
+  placement?: {
+    componentType: string;
+    width: number;
+    height: number;
+    scrollY: number;
+    text?: string;
+  };
+  rearrange?: {
+    selector: string;
+    label: string;
+    tagName: string;
+    originalRect: { x: number; y: number; width: number; height: number };
+    currentRect: { x: number; y: number; width: number; height: number };
+  };
+  target?: Annotation extends { target?: infer T } ? T : never;
+  sourceFile?: string;
+  drawingIndex?: number;
+  elementBoundingBoxes?: Array<{ x: number; y: number; width: number; height: number }>;
+  screenshotPath?: string;
+};
+
 // -----------------------------------------------------------------------------
 // Database Setup
 // -----------------------------------------------------------------------------
@@ -192,9 +214,89 @@ function rowToApiKey(row: Record<string, unknown>): ApiKey {
   };
 }
 
+function parseAnnotationExtra(raw: unknown): AnnotationExtra | undefined {
+  if (!raw || typeof raw !== "string") {
+    return undefined;
+  }
+
+  try {
+    return JSON.parse(raw) as AnnotationExtra;
+  } catch {
+    return undefined;
+  }
+}
+
+function hasNativeTarget(
+  target: AnnotationExtra["target"],
+): target is Extract<Annotation, { target: unknown }>["target"] {
+  return target?.kind === "native" || target?.kind === "native-area";
+}
+
+function buildAnnotationExtra(annotation: Annotation): AnnotationExtra | undefined {
+  const extra: AnnotationExtra = {};
+
+  if ("placement" in annotation && annotation.placement) {
+    extra.placement = annotation.placement;
+  }
+
+  if ("rearrange" in annotation && annotation.rearrange) {
+    extra.rearrange = annotation.rearrange;
+  }
+
+  if ("target" in annotation && annotation.target) {
+    extra.target = annotation.target;
+  }
+
+  if ("sourceFile" in annotation && annotation.sourceFile) {
+    extra.sourceFile = annotation.sourceFile;
+  }
+
+  if ("drawingIndex" in annotation && typeof annotation.drawingIndex === "number") {
+    extra.drawingIndex = annotation.drawingIndex;
+  }
+
+  if ("elementBoundingBoxes" in annotation && annotation.elementBoundingBoxes?.length) {
+    extra.elementBoundingBoxes = annotation.elementBoundingBoxes;
+  }
+
+  if ("screenshotPath" in annotation && annotation.screenshotPath) {
+    extra.screenshotPath = annotation.screenshotPath;
+  }
+
+  return Object.keys(extra).length > 0 ? extra : undefined;
+}
+
 function rowToAnnotation(row: Record<string, unknown>): Annotation {
-  const extra = row.extra ? JSON.parse(row.extra as string) : undefined;
+  const extra = parseAnnotationExtra(row.extra);
   const kind = (row.kind as Annotation["kind"]) || "feedback";
+
+  if (hasNativeTarget(extra?.target)) {
+    return {
+      id: row.id as string,
+      sessionId: row.session_id as string,
+      x: row.x as number,
+      y: row.y as number,
+      comment: row.comment as string,
+      element: row.element as string,
+      elementPath: row.element_path as string,
+      timestamp: row.timestamp as number,
+      boundingBox: row.bounding_box ? JSON.parse(row.bounding_box as string) : undefined,
+      target: extra.target,
+      kind,
+      url: row.url as string | undefined,
+      intent: row.intent as Annotation["intent"],
+      severity: row.severity as Annotation["severity"],
+      status: row.status as AnnotationStatus | undefined,
+      thread: row.thread ? JSON.parse(row.thread as string) : undefined,
+      createdAt: row.created_at as string | undefined,
+      updatedAt: row.updated_at as string | undefined,
+      resolvedAt: row.resolved_at as string | undefined,
+      resolvedBy: row.resolved_by as Annotation["resolvedBy"],
+      authorId: row.author_id as string | undefined,
+      screenshotPath: extra.screenshotPath,
+    };
+  }
+
   return {
     id: row.id as string,
     sessionId: row.session_id as string,
@@ -218,6 +320,10 @@ function rowToAnnotation(row: Record<string, unknown>): Annotation {
     kind,
     ...(kind === "placement" && extra?.placement ? { placement: extra.placement } : {}),
     ...(kind === "rearrange" && extra?.rearrange ? { rearrange: extra.rearrange } : {}),
+    ...(extra?.target && !hasNativeTarget(extra.target) ? { target: extra.target } : {}),
+    ...(extra?.sourceFile ? { sourceFile: extra.sourceFile } : {}),
+    ...(typeof extra?.drawingIndex === "number" ? { drawingIndex: extra.drawingIndex } : {}),
+    ...(extra?.elementBoundingBoxes ? { elementBoundingBoxes: extra.elementBoundingBoxes } : {}),
     url: row.url as string | undefined,
     intent: row.intent as Annotation["intent"],
     severity: row.severity as Annotation["severity"],
@@ -228,6 +334,7 @@ function rowToAnnotation(row: Record<string, unknown>): Annotation {
     resolvedAt: row.resolved_at as string | undefined,
     resolvedBy: row.resolved_by as Annotation["resolvedBy"],
     authorId: row.author_id as string | undefined,
+    ...(extra?.screenshotPath ? { screenshotPath: extra.screenshotPath } : {}),
   };
 }
 
@@ -394,21 +501,43 @@ export function createSQLiteStore(dbPath?: string): AFSStore {
       const session = this.getSession(sessionId);
       if (!session) return undefined;
 
-      const annotation: Annotation = {
+      const annotation = {
         ...data,
         id: generateId(),
         sessionId,
+        timestamp: data.timestamp ?? Date.now(),
         status: "pending",
         createdAt: new Date().toISOString(),
-      };
+      } as Annotation;
 
-      // Build extra JSON for structured data (placement/rearrange)
-      let extraJson: string | null = null;
-      if (annotation.placement) {
-        extraJson = JSON.stringify({ placement: annotation.placement });
-      } else if (annotation.rearrange) {
-        extraJson = JSON.stringify({ rearrange: annotation.rearrange });
-      }
+      const extra = buildAnnotationExtra(annotation);
+      const extraJson = extra ? JSON.stringify(extra) : null;
+      const webOnlyFields =
+        "selectedText" in annotation
+          ? {
+              selectedText: annotation.selectedText ?? null,
+              nearbyText: annotation.nearbyText ?? null,
+              cssClasses: annotation.cssClasses ?? null,
+              nearbyElements: annotation.nearbyElements ?? null,
+              computedStyles: annotation.computedStyles ?? null,
+              fullPath: annotation.fullPath ?? null,
+              accessibility: annotation.accessibility ?? null,
+              isMultiSelect: annotation.isMultiSelect ? 1 : 0,
+              isFixed: annotation.isFixed ? 1 : 0,
+              reactComponents: annotation.reactComponents ?? null,
+            }
+          : {
+              selectedText: null,
+              nearbyText: null,
+              cssClasses: null,
+              nearbyElements: null,
+              computedStyles: null,
+              fullPath: null,
+              accessibility: null,
+              isMultiSelect: 0,
+              isFixed: 0,
+              reactComponents: null,
+            };
 
       stmts.insertAnnotation.run({
         id: annotation.id,
@@ -419,17 +548,8 @@ export function createSQLiteStore(dbPath?: string): AFSStore {
         element: annotation.element,
         elementPath: annotation.elementPath,
         timestamp: annotation.timestamp,
-        selectedText: annotation.selectedText ?? null,
         boundingBox: annotation.boundingBox ? JSON.stringify(annotation.boundingBox) : null,
-        nearbyText: annotation.nearbyText ?? null,
-        cssClasses: annotation.cssClasses ?? null,
-        nearbyElements: annotation.nearbyElements ?? null,
-        computedStyles: annotation.computedStyles ?? null,
-        fullPath: annotation.fullPath ?? null,
-        accessibility: annotation.accessibility ?? null,
-        isMultiSelect: annotation.isMultiSelect ? 1 : 0,
-        isFixed: annotation.isFixed ? 1 : 0,
-        reactComponents: annotation.reactComponents ?? null,
+        ...webOnlyFields,
         url: annotation.url ?? null,
         intent: annotation.intent ?? null,
         severity: annotation.severity ?? null,

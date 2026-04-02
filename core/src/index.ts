@@ -1,4 +1,5 @@
 export type {
+  ActionRequest,
   Annotation,
   AnnotationIntent,
   AnnotationKind,
@@ -6,8 +7,10 @@ export type {
   AnnotationStatus,
   AnnotationTarget,
   AnyAnnotation,
+  AnySessionWithAnnotations,
   LegacyWebAnnotation,
   NativeAnnotation,
+  NativeAnnotationSummary,
   NativeAnnotationTarget,
   NativeAreaAnnotationTarget,
   NativeTargetConfidence,

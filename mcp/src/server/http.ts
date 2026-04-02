@@ -223,6 +223,10 @@ function handleCors(res: ServerResponse): void {
   res.end();
 }
 
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
 // -----------------------------------------------------------------------------
 // Cloud Proxy
 // -----------------------------------------------------------------------------
@@ -363,8 +367,14 @@ const addAnnotationHandler: RouteHandler = async (req, res, params) => {
   try {
     const body = await parseBody<Omit<Annotation, "id" | "sessionId" | "status" | "createdAt">>(req);
 
-    if (!body.comment || !body.element || !body.elementPath) {
-      return sendError(res, 400, "comment, element, and elementPath are required");
+    if (
+      !body.comment ||
+      !body.element ||
+      !body.elementPath ||
+      !isFiniteNumber(body.x) ||
+      !isFiniteNumber(body.y)
+    ) {
+      return sendError(res, 400, "comment, element, elementPath, x, and y are required");
     }
 
     const annotation = addAnnotation(params.id, body);
@@ -926,7 +936,7 @@ function matchRoute(
  * @param port - Port to listen on
  * @param apiKey - Optional API key for cloud storage mode
  */
-export function startHttpServer(port: number, apiKey?: string): void {
+export function startHttpServer(port: number, apiKey?: string) {
   // Set cloud mode if API key provided
   if (apiKey) {
     setCloudApiKey(apiKey);
@@ -1003,4 +1013,6 @@ export function startHttpServer(port: number, apiKey?: string): void {
       log(`[HTTP] Agentation server listening on http://localhost:${port}`);
     }
   });
+
+  return server;
 }
