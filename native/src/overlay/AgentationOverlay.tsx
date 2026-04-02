@@ -4,7 +4,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -64,6 +63,57 @@ function canVerify(
   return annotation.target.kind === "native";
 }
 
+function bridgeAccent(
+  bridgeStatus: AgentationOverlayProps["bridgeStatus"],
+): string {
+  switch (bridgeStatus) {
+    case "online":
+      return "#22c55e";
+    case "offline":
+      return "#ef4444";
+    default:
+      return "#f59e0b";
+  }
+}
+
+interface ToolbarActionProps {
+  accessibilityLabel: string;
+  active?: boolean;
+  badge?: number;
+  label: string;
+  onPress(): void;
+}
+
+function ToolbarAction({
+  accessibilityLabel,
+  active = false,
+  badge,
+  label,
+  onPress,
+}: ToolbarActionProps) {
+  return (
+    <Pressable
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.controlButton,
+        active ? styles.controlButtonActive : null,
+        pressed ? styles.controlButtonPressed : null,
+      ]}
+      onPress={onPress}
+    >
+      <Text style={[styles.controlButtonText, active ? styles.controlButtonTextActive : null]}>
+        {label}
+      </Text>
+      {typeof badge === "number" && badge > 0 ? (
+        <View style={styles.controlBadge}>
+          <Text style={styles.controlBadgeText}>{badge}</Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
 export function AgentationOverlay({
   annotationMode,
   annotations,
@@ -96,51 +146,50 @@ export function AgentationOverlay({
           }
         >
           <View style={styles.captureHint}>
-            <Text style={styles.captureTitle}>Tap to annotate</Text>
-            <Text style={styles.captureText}>Agentation is capturing this screen.</Text>
+            <View style={styles.captureHeader}>
+              <View style={styles.captureDot} />
+              <Text style={styles.captureTitle}>Agentation Capture</Text>
+            </View>
+            <Text style={styles.captureText}>Tap any visible element to add a native annotation.</Text>
           </View>
         </Pressable>
       ) : null}
 
       <View pointerEvents="box-none" style={styles.toolbarRoot}>
         <View style={styles.toolbarCard}>
-          <Text style={styles.toolbarTitle}>Agentation</Text>
-          <Text style={styles.toolbarStatus}>{bridgeTone(bridgeStatus)}</Text>
-
-          <Pressable
-            accessibilityLabel="Toggle annotation mode"
-            accessibilityRole="switch"
-            accessibilityState={{ checked: annotationMode }}
-            style={styles.toolbarRow}
-            onPress={onToggleAnnotationMode}
-          >
-            <Text style={styles.toolbarLabel}>Annotate</Text>
-            <View pointerEvents="none">
-              <Switch value={annotationMode} onValueChange={onToggleAnnotationMode} />
+          <View style={styles.brandBlock}>
+            <Text style={styles.toolbarTitle}>Agentation</Text>
+            <View style={styles.toolbarStatusRow}>
+              <View style={[styles.toolbarStatusDot, { backgroundColor: bridgeAccent(bridgeStatus) }]} />
+              <Text style={styles.toolbarStatus}>{bridgeTone(bridgeStatus)}</Text>
             </View>
-          </Pressable>
+          </View>
 
-          <Pressable
-            accessibilityLabel="Open annotations list"
-            accessibilityRole="button"
-            style={styles.toolbarButton}
-            onPress={onOpenReview}
-          >
-            <Text style={styles.toolbarButtonText}>Annotations ({annotations.length})</Text>
-          </Pressable>
+          <View style={styles.toolbarActions}>
+            <ToolbarAction
+              accessibilityLabel="Toggle annotation mode"
+              active={annotationMode}
+              label="Add"
+              onPress={onToggleAnnotationMode}
+            />
 
-          <Pressable
-            accessibilityLabel="Copy annotations output"
-            accessibilityRole="button"
-            style={styles.toolbarButton}
-            onPress={onCopyAnnotations}
-          >
-            <Text style={styles.toolbarButtonText}>Copy Output</Text>
-          </Pressable>
+            <ToolbarAction
+              accessibilityLabel="Open annotations list"
+              badge={annotations.length}
+              label="List"
+              onPress={onOpenReview}
+            />
+
+            <ToolbarAction
+              accessibilityLabel="Copy annotations output"
+              label="Copy"
+              onPress={onCopyAnnotations}
+            />
+          </View>
         </View>
       </View>
 
-      <Modal animationType="slide" transparent visible={Boolean(pending)} onRequestClose={onDiscardPending}>
+      <Modal animationType="fade" transparent visible={Boolean(pending)} onRequestClose={onDiscardPending}>
         <View style={styles.modalBackdrop}>
           <View style={styles.sheet}>
             <Text style={styles.sheetTitle}>New Annotation</Text>
@@ -151,6 +200,8 @@ export function AgentationOverlay({
               multiline
               placeholder="Describe the issue"
               returnKeyType="done"
+              keyboardAppearance="dark"
+              placeholderTextColor="rgba(255, 255, 255, 0.35)"
               style={styles.input}
               value={pending?.comment ?? ""}
               onChangeText={onPendingCommentChange}
@@ -177,7 +228,7 @@ export function AgentationOverlay({
         </View>
       </Modal>
 
-      <Modal animationType="slide" transparent visible={reviewVisible} onRequestClose={onCloseReview}>
+      <Modal animationType="fade" transparent visible={reviewVisible} onRequestClose={onCloseReview}>
         <View style={styles.modalBackdrop}>
           <View style={[styles.sheet, styles.reviewSheet]}>
             <Text style={styles.sheetTitle}>Recorded Annotations</Text>
@@ -229,118 +280,195 @@ export function AgentationOverlay({
 const styles = StyleSheet.create({
   captureLayer: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(9, 18, 35, 0.16)",
+    backgroundColor: "rgba(0, 0, 0, 0.12)",
     zIndex: 30,
   },
   captureHint: {
     position: "absolute",
     top: 54,
     alignSelf: "center",
+    width: 280,
     borderRadius: 16,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: "#0b1c36",
+    backgroundColor: "#1a1a1a",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.08)",
+    shadowColor: "#000",
+    shadowOpacity: 0.28,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 12,
+  },
+  captureHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  captureDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: "#3c82f7",
   },
   captureTitle: {
-    color: "#f4f7fb",
-    fontSize: 14,
+    color: "rgba(255, 255, 255, 0.92)",
+    fontSize: 13,
     fontWeight: "700",
   },
   captureText: {
-    marginTop: 4,
-    color: "#bfd0eb",
+    marginTop: 8,
+    color: "rgba(255, 255, 255, 0.6)",
     fontSize: 12,
+    lineHeight: 17,
   },
   toolbarRoot: {
     ...StyleSheet.absoluteFillObject,
     justifyContent: "flex-end",
     alignItems: "flex-end",
-    padding: 18,
+    padding: 20,
     zIndex: 40,
   },
   toolbarCard: {
-    width: 188,
-    borderRadius: 20,
-    backgroundColor: "#0b1c36",
-    padding: 14,
-    shadowColor: "#0b1c36",
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 24,
+    backgroundColor: "#1a1a1a",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.06)",
+    shadowColor: "#000",
     shadowOpacity: 0.25,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
     elevation: 10,
   },
+  brandBlock: {
+    paddingLeft: 6,
+    paddingRight: 10,
+    marginRight: 8,
+  },
   toolbarTitle: {
-    color: "#f4f7fb",
-    fontSize: 16,
+    color: "#fff",
+    fontSize: 13,
     fontWeight: "700",
+    letterSpacing: -0.2,
   },
-  toolbarStatus: {
-    marginTop: 4,
-    color: "#99b6df",
-    fontSize: 12,
-  },
-  toolbarRow: {
-    marginTop: 14,
+  toolbarStatusRow: {
+    marginTop: 3,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: 6,
   },
-  toolbarLabel: {
-    color: "#dce7f6",
-    fontSize: 13,
+  toolbarStatus: {
+    color: "rgba(255, 255, 255, 0.5)",
+    fontSize: 11,
   },
-  toolbarButton: {
-    marginTop: 10,
-    borderRadius: 14,
-    backgroundColor: "#17457a",
+  toolbarStatusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  toolbarActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  controlButton: {
+    position: "relative",
+    minWidth: 48,
+    height: 34,
+    borderRadius: 17,
     paddingHorizontal: 12,
-    paddingVertical: 11,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "transparent",
   },
-  toolbarButtonText: {
-    color: "#f4f7fb",
-    fontSize: 13,
+  controlButtonActive: {
+    backgroundColor: "rgba(60, 130, 247, 0.25)",
+  },
+  controlButtonPressed: {
+    transform: [{ scale: 0.96 }],
+  },
+  controlButtonText: {
+    color: "rgba(255, 255, 255, 0.85)",
+    fontSize: 12,
     fontWeight: "600",
-    textAlign: "center",
+  },
+  controlButtonTextActive: {
+    color: "#3c82f7",
+  },
+  controlBadge: {
+    position: "absolute",
+    top: 2,
+    right: 2,
+    minWidth: 16,
+    height: 16,
+    paddingHorizontal: 4,
+    borderRadius: 8,
+    backgroundColor: "#3c82f7",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  controlBadgeText: {
+    color: "#fff",
+    fontSize: 10,
+    fontWeight: "700",
   },
   modalBackdrop: {
     flex: 1,
-    justifyContent: "flex-end",
-    backgroundColor: "rgba(7, 13, 23, 0.36)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+    backgroundColor: "rgba(0, 0, 0, 0.28)",
   },
   sheet: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    backgroundColor: "#f8fbff",
+    width: "100%",
+    maxWidth: 320,
+    borderRadius: 16,
+    backgroundColor: "#1a1a1a",
     paddingHorizontal: 20,
     paddingTop: 20,
-    paddingBottom: 28,
+    paddingBottom: 18,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.08)",
+    shadowColor: "#000",
+    shadowOpacity: 0.3,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 14 },
+    elevation: 16,
   },
   reviewSheet: {
-    maxHeight: "72%",
+    maxHeight: "78%",
   },
   sheetTitle: {
-    color: "#10213e",
-    fontSize: 20,
+    color: "#fff",
+    fontSize: 18,
     fontWeight: "700",
   },
   sheetMeta: {
     marginTop: 6,
-    color: "#38547f",
-    fontSize: 13,
+    color: "rgba(255, 255, 255, 0.5)",
+    fontSize: 12,
   },
   sheetWarning: {
     marginTop: 8,
-    color: "#9a4e0d",
+    color: "#f59e0b",
     fontSize: 12,
+    lineHeight: 17,
   },
   input: {
-    minHeight: 120,
+    minHeight: 110,
     marginTop: 14,
-    borderRadius: 18,
-    backgroundColor: "#e8f0fb",
+    borderRadius: 8,
+    backgroundColor: "rgba(255, 255, 255, 0.05)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.15)",
     paddingHorizontal: 14,
     paddingVertical: 14,
-    color: "#10213e",
+    color: "#fff",
+    fontSize: 13,
     textAlignVertical: "top",
   },
   sheetActions: {
@@ -351,45 +479,50 @@ const styles = StyleSheet.create({
   },
   secondaryButton: {
     flex: 1,
-    borderRadius: 14,
-    backgroundColor: "#dfe9f7",
-    paddingVertical: 12,
+    borderRadius: 999,
+    backgroundColor: "rgba(255, 255, 255, 0.05)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.08)",
+    paddingVertical: 11,
   },
   secondaryButtonText: {
-    color: "#27446f",
-    fontSize: 14,
+    color: "rgba(255, 255, 255, 0.82)",
+    fontSize: 13,
     fontWeight: "600",
     textAlign: "center",
   },
   primaryButton: {
     flex: 1,
-    borderRadius: 14,
-    backgroundColor: "#17457a",
-    paddingVertical: 12,
+    borderRadius: 999,
+    backgroundColor: "#3c82f7",
+    paddingVertical: 11,
   },
   primaryButtonText: {
-    color: "#f4f7fb",
-    fontSize: 14,
+    color: "#fff",
+    fontSize: 13,
     fontWeight: "700",
     textAlign: "center",
   },
   reviewList: {
-    paddingTop: 16,
+    paddingTop: 14,
     gap: 12,
   },
   reviewCard: {
-    borderRadius: 18,
-    backgroundColor: "#edf3fb",
+    borderRadius: 12,
+    backgroundColor: "rgba(255, 255, 255, 0.05)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.06)",
     padding: 14,
     gap: 8,
   },
   reviewTitle: {
-    color: "#10213e",
-    fontSize: 14,
+    color: "#fff",
+    fontSize: 13,
     fontWeight: "700",
   },
   reviewComment: {
-    color: "#38547f",
+    color: "rgba(255, 255, 255, 0.72)",
     fontSize: 13,
+    lineHeight: 18,
   },
 });

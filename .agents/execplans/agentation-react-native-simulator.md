@@ -27,6 +27,7 @@ The first demonstrable outcome is an Expo example app in this repository. When t
 - [x] (2026-04-02 10:30Z) Added the Expo example app under `native/example/` with deterministic auth and settings screens, stable accessibility ids, and optional `AgentationTarget` instrumentation.
 - [x] (2026-04-02 10:55Z) Connected the embedded toolbar to the bridge, shipped the area fallback path, and live-validated that bridge-unavailable taps still open the pending sheet with a fallback reason.
 - [x] (2026-04-02 11:10Z) Added optional in-app instrumentation, bridge target verification tests, a native README, and completed live validation on `iPhone 17` for bridge-backed touch resolution and verification against the example app’s `Sign In` button.
+- [x] (2026-04-02 11:25Z) Restyled the embedded native overlay to match the original web Agentation chrome more closely, including the dark pill toolbar, muted status treatment, and dark popup surfaces, then revalidated the UI on `iPhone 17` with simulator screenshots.
 
 ## Surprises & Discoveries
 
@@ -56,6 +57,9 @@ The first demonstrable outcome is an Expo example app in this repository. When t
 
 - Observation: iOS keyboard focus still interferes with automated taps on the modal save button even though the control is reachable and tappable.
   Evidence: live `agent-device` runs could fill the comment field and tap `Save annotation`, but the pending-sheet modal remained focused on the text view until the app was reset at the simulator level.
+
+- Observation: the original web styling ports cleanly to React Native at the palette, radius, spacing, and surface level, but not at the interaction level.
+  Evidence: the native toolbar now visually matches the web implementation’s dark pill and popup surfaces, but icon-only hover affordances still had to become labeled touch controls for usability on iOS.
 
 ## Decision Log
 
@@ -93,6 +97,10 @@ The first demonstrable outcome is an Expo example app in this repository. When t
 
 - Decision: make the overlay controls explicitly accessible with `button` and `switch` roles, even though the primary user path is visual and touch-driven.
   Rationale: this improves automation reliability for `agent-device`, sharpens the accessibility tree, and does not add meaningful product complexity.
+  Date/Author: 2026-04-02 / Codex
+
+- Decision: match the native overlay to the original web Agentation chrome at the visual-language level rather than copying the exact icon-only control model.
+  Rationale: the web toolbar’s dark pill, subtle borders, and dark annotation popups translate well to React Native, but touch UX still needs labeled controls instead of hover-dependent icon buttons.
   Date/Author: 2026-04-02 / Codex
 
 ## Outcomes & Retrospective
