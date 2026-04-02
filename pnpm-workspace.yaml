@@ -1,6 +1,8 @@
 packages:
-  - 'core'
-  - 'bridge'
-  - 'package'
-  - 'package/example'
-  - 'mcp'
+  - core
+  - bridge
+  - native
+  - native/example
+  - package
+  - package/example
+  - mcp
