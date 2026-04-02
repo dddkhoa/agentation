@@ -57,6 +57,11 @@ Agentation captures class names, selectors, and element positions so AI agents c
 
 Full documentation at [agentation.com](https://agentation.com)
 
+## React Native Fork Work
+
+This fork also contains an experimental native path for Expo development builds on iOS Simulator.
+See [native/README.md](./native/README.md).
+
 ## License
 
 © 2026 Benji Taylor

@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "Agentation Native Example",
+    "slug": "agentation-native-example",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "scheme": "agentation-example",
+    "plugins": [
+      "expo-dev-client"
+    ],
+    "ios": {
+      "bundleIdentifier": "com.agentation.nativeexample",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.agentation.nativeexample",
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false
+    }
+  }
+}

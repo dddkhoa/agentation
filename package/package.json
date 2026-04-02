@@ -31,6 +31,9 @@
     "test:watch": "vitest",
     "prepublishOnly": "pnpm build"
   },
+  "dependencies": {
+    "@agentation/core": "workspace:*"
+  },
   "peerDependencies": {
     "react": ">=18.0.0",
     "react-dom": ">=18.0.0"

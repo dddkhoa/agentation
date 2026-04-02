@@ -2,3 +2,10 @@ node_modules/.claude/settings.local.json
 node_modules
 mcp/dist
 .DS_Store
+.pnpm-store/
+bridge/dist
+core/dist
+native/dist
+native/example/.expo
+native/example/ios
+native/example/assets

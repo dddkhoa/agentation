@@ -1,0 +1,45 @@
+{
+  "name": "agentation-native",
+  "version": "0.1.0",
+  "description": "Embedded React Native toolbar and annotation SDK for Agentation",
+  "license": "PolyForm-Shield-1.0.0",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "react-native": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "react-native": "./dist/index.js",
+      "import": "./dist/index.js",
+      "require": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "watch": "tsup --watch",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@agentation/core": "workspace:*",
+    "@react-native-async-storage/async-storage": "^2.2.0",
+    "expo-clipboard": "~8.0.7"
+  },
+  "peerDependencies": {
+    "react": ">=19.0.0",
+    "react-native": ">=0.81.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/react": "^19.1.0",
+    "react": "^19.1.0",
+    "react-native": "0.81.5",
+    "tsup": "^8.5.1",
+    "typescript": "~5.9.2",
+    "vitest": "^2.1.9"
+  }
+}
